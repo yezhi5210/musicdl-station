@@ -358,6 +358,21 @@ input, textarea, select { font-size: 16px; }
   color: var(--text);
 }
 
+.import-row {
+  display: flex;
+  align-items: center;
+  margin: -4px 0 14px;
+}
+
+.custom-tag {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--sub);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
 .source-group { margin-bottom: 14px; }
 
 .source-group-title {

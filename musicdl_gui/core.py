@@ -25,19 +25,11 @@ SETTINGS_FILE = BASE_DIR / "settings.json"
 LOG_DIR = BASE_DIR / "logs"
 
 DEFAULT_SOURCES = [
-    # 国内主流
+    # 国内主流（公开平台）
     "NeteaseMusicClient", "QQMusicClient", "KugouMusicClient", "KuwoMusicClient",
     "MiguMusicClient", "QianqianMusicClient", "BodianMusicClient", "BilibiliMusicClient",
-    "FiveSingMusicClient",
-    # 聚合站
-    "FangpiMusicClient", "GequbaoMusicClient", "GequhaiMusicClient", "HTQYYMusicClient",
-    "LeedodoMusicClient", "MituMusicClient", "SgogoMusicClient", "XMFWAVMusicClient",
-    "YinyuedaoMusicClient", "YinyuekuMusicClient", "BuguyyMusicClient",
-    # 海外流媒体
-    "AppleMusicClient", "JioSaavnMusicClient", "StreetVoiceMusicClient", "JooxMusicClient",
-    "MOOVMusicClient",
-    # 免版权/开放资源
-    "JamendoMusicClient", "FMAMusicClient", "CCMixterMusicClient", "AudiusMusicClient",
+    # 开放 / 免版权资源
+    "JamendoMusicClient", "AudiusMusicClient", "WikimediaCommonsMusicClient",
     "OpenGameArtMusicClient",
 ]
 
@@ -111,9 +103,103 @@ def sanitize_filename(name):
     return name or "未知"
 
 
+def _read_settings_raw() -> dict:
+    """读取 settings.json 原始内容，解析失败返回空 dict。"""
+    if not SETTINGS_FILE.exists():
+        return {}
+    try:
+        return json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        log.warning("settings.json 解析失败，使用默认配置: %s", e)
+        return {}
+
+
 def load_source_catalog():
-    """返回 音源清单.json 的完整内容。"""
-    return json.loads(SOURCES_FILE.read_text(encoding="utf-8"))
+    """合并内置音源清单与 settings 里保存的自定义音源。
+
+    内置条目优先；自定义条目按 musicdl 类名去重补充，标记 custom=True。
+    返回 {"sources": [...]}。
+    """
+    catalog = {"sources": []}
+    try:
+        catalog = json.loads(SOURCES_FILE.read_text(encoding="utf-8"))
+    except Exception as e:
+        log.warning("内置音源清单读取失败: %s", e)
+    sources = list(catalog.get("sources", []))
+
+    custom = _read_settings_raw().get("custom_sources") or []
+    existing = {s.get("musicdl") for s in sources if isinstance(s, dict)}
+    for item in custom:
+        norm = normalize_source_item(item)
+        if norm and norm["musicdl"] not in existing:
+            sources.append(norm)
+            existing.add(norm["musicdl"])
+    catalog["sources"] = sources
+    return catalog
+
+
+def normalize_source_item(item):
+    """规整单条音源记录，缺类名返回 None。"""
+    if not isinstance(item, dict):
+        return None
+    mid = str(item.get("musicdl") or "").strip()
+    if not mid:
+        return None
+    return {
+        "musicdl": mid,
+        "name": str(item.get("name") or mid).strip(),
+        "site": str(item.get("site") or "").strip(),
+        "category": str(item.get("category") or "自定义").strip(),
+        "note": str(item.get("note") or "").strip(),
+        "custom": True,
+    }
+
+
+def import_sources_from_data(data):
+    """解析外部音源清单（兼容 {"sources": [...]} 与直接 [...] 两种格式）。
+
+    返回 (items, skipped)：items 为规整后的条目，skipped 为被跳过的原始片段。
+    """
+    if isinstance(data, dict):
+        raw = data.get("sources") or []
+    elif isinstance(data, list):
+        raw = data
+    else:
+        return [], ["清单格式无法识别"]
+
+    items, skipped, seen = [], [], set()
+    for it in raw:
+        norm = normalize_source_item(it)
+        if not norm:
+            skipped.append(str(it)[:40])
+            continue
+        if norm["musicdl"] in seen:
+            continue
+        seen.add(norm["musicdl"])
+        items.append(norm)
+    return items, skipped
+
+
+def add_custom_sources(items):
+    """导入外部音源：与内置及已有自定义去重合并并持久化。
+
+    内置条目不被覆盖；返回合并后的完整 sources 列表。
+    """
+    catalog = load_source_catalog()
+    existing = {s["musicdl"]: s for s in catalog["sources"]}
+    for norm in items:
+        if norm["musicdl"] not in existing:
+            existing[norm["musicdl"]] = norm
+    merged = list(existing.values())
+    save_custom_sources([s for s in merged if s.get("custom")])
+    return merged
+
+
+def save_custom_sources(items):
+    """把自定义音源写入 settings.json，不影响其他配置项。"""
+    settings = load_settings()
+    settings["custom_sources"] = items
+    save_settings(settings)
 
 
 def load_settings():
@@ -121,22 +207,27 @@ def load_settings():
         "download_dir": str(BASE_DIR / "Downloads"),
         "size_per_source": 6,
         "sources": DEFAULT_SOURCES,
+        "custom_sources": [],
         "volume": 80,
         "loop_mode": "list",  # list / single
     }
-    if SETTINGS_FILE.exists():
-        try:
-            cfg = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-            default.update({k: v for k, v in cfg.items() if k in default})
-        except Exception as e:
-            log.warning("settings.json 解析失败，使用默认配置: %s", e)
+    cfg = _read_settings_raw()
+    default.update({k: v for k, v in cfg.items() if k in default})
+
+    # 清单里已移除的源不再保留在勾选列表里；全部失效时回退默认源
+    valid_ids = {s["musicdl"] for s in load_source_catalog()["sources"]}
+    valid = [s for s in default["sources"] if s in valid_ids]
+    default["sources"] = valid or list(DEFAULT_SOURCES)
+
     Path(default["download_dir"]).mkdir(parents=True, exist_ok=True)
     return default
 
 
 def save_settings(cfg):
     SETTINGS_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), "utf-8")
-    log.info("配置已保存: 下载目录=%s, 音源=%d 个", cfg.get("download_dir"), len(cfg.get("sources", [])))
+    log.info("配置已保存: 下载目录=%s, 音源=%d 个, 自定义音源=%d 个",
+             cfg.get("download_dir"), len(cfg.get("sources", [])),
+             len(cfg.get("custom_sources", [])))
 
 
 def _human_size(num):

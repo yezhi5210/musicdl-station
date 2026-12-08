@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0f1113">
   <title>音乐台</title>
-  <link rel="stylesheet" href="/static/style.css?v=4">
+  <link rel="stylesheet" href="/static/style.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -45,6 +45,10 @@
         <label>每源条数</label>
         <input id="size-per-source" type="number" min="1" max="50" value="6">
       </div>
+      <div class="import-row">
+        <button id="btn-import-sources" class="ghost-btn" type="button">导入清单</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+      </div>
       <div id="source-groups" class="source-groups"></div>
     </div>
     <div class="drawer-foot">
@@ -79,6 +83,6 @@
   </footer>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

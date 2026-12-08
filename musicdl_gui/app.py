@@ -8,6 +8,7 @@
 日志写入 logs/musicdl_gui.log。
 """
 import itertools
+import json
 import logging
 import sys
 from pathlib import Path
@@ -969,6 +970,14 @@ class SettingsPage(QWidget):
         row2.addStretch()
         lay.addLayout(row2)
 
+        row_import = QHBoxLayout()
+        self.btn_import = QPushButton("导入音源清单…")
+        self.btn_import.setToolTip("选择外部音源 JSON 清单（格式同内置清单），合并到当前目录")
+        self.btn_import.clicked.connect(self.import_sources)
+        row_import.addWidget(self.btn_import)
+        row_import.addStretch()
+        lay.addLayout(row_import)
+
         lay.addWidget(QLabel("启用音源（打勾后保存）："))
         self.filter = QLineEdit()
         self.filter.setPlaceholderText("⌕  过滤…")
@@ -1001,11 +1010,33 @@ class SettingsPage(QWidget):
                 sep.setFlags(Qt.NoItemFlags)
                 sep.setForeground(QColor(C_SUB))
                 self.listw.addItem(sep)
-            item = QListWidgetItem(f"{s['name']}  ({s['musicdl'].replace('MusicClient','')})")
+            tag = " · 自定义" if s.get("custom") else ""
+            item = QListWidgetItem(f"{s['name']}  ({s['musicdl'].replace('MusicClient','')}){tag}")
             item.setData(Qt.UserRole, s["musicdl"])
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
             item.setCheckState(Qt.Checked if s["musicdl"] in checked else Qt.Unchecked)
             self.listw.addItem(item)
+
+    def import_sources(self):
+        path, _ = QFileDialog.getOpenFileName(self, "选择音源清单", "", "JSON 清单 (*.json)")
+        if not path:
+            return
+        try:
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
+        except Exception as e:
+            QMessageBox.warning(self, "导入失败", f"清单解析失败：{e}")
+            return
+        items, skipped = core.import_sources_from_data(data)
+        if not items:
+            QMessageBox.warning(self, "导入失败", "清单里没有可识别的音源条目")
+            return
+        self.mw.catalog["sources"] = core.add_custom_sources(items)
+        self.mw._brand_sub.setText(f"音乐台 · {len(self.mw.catalog['sources'])} 源聚合")
+        self.fill()
+        msg = f"已导入 {len(items)} 个音源"
+        if skipped:
+            msg += f"，跳过 {len(skipped)} 条无效记录"
+        QMessageBox.information(self, "导入完成", msg)
 
     def browse(self):
         d = QFileDialog.getExistingDirectory(self, "选择下载目录", self.dir_edit.text())
@@ -1022,6 +1053,7 @@ class SettingsPage(QWidget):
         self.mw.settings["sources"] = sel
         self.mw.settings["download_dir"] = self.dir_edit.text().strip()
         self.mw.settings["size_per_source"] = self.size_spin.value()
+        self.mw.settings["custom_sources"] = [s for s in self.mw.catalog["sources"] if s.get("custom")]
         core.save_settings(self.mw.settings)
         Path(self.mw.settings["download_dir"]).mkdir(parents=True, exist_ok=True)
         self.mw.search_page.update_src_label()
@@ -1069,8 +1101,9 @@ class MainWindow(QMainWindow):
         s_lay.setSpacing(0)
         brand = QLabel("MusicDL")
         brand.setObjectName("brand")
-        brand_sub = QLabel("音乐台 · 57 源聚合")
+        brand_sub = QLabel(f"音乐台 · {len(self.catalog['sources'])} 源聚合")
         brand_sub.setObjectName("brandSub")
+        self._brand_sub = brand_sub
         s_lay.addWidget(brand)
         s_lay.addWidget(brand_sub)
         self.nav = QListWidget()

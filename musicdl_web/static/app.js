@@ -436,8 +436,9 @@ async function loadSources() {
     for (const s of items) {
       const row = document.createElement("label");
       row.className = "source-item";
+      const tag = s.custom ? ` <span class="custom-tag">自定义</span>` : "";
       row.innerHTML = `<input type="checkbox" value="${escapeHtml(s.musicdl)}" ${s.checked ? "checked" : ""}>` +
-        `<span>${escapeHtml(s.name)}</span>`;
+        `<span>${escapeHtml(s.name)}</span>${tag}`;
       g.appendChild(row);
     }
     box.appendChild(g);
@@ -454,6 +455,28 @@ async function saveSources() {
   });
   closeDrawer();
   $("status-line").textContent = `已保存 ${checked.length} 个音源`;
+}
+
+async function importSourcesFile(file) {
+  if (!file) return;
+  let data;
+  try {
+    data = JSON.parse(await file.text());
+  } catch (e) {
+    $("status-line").textContent = `清单解析失败：${e.message}`;
+    return;
+  }
+  try {
+    const r = await api("/api/sources/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    await loadSources();
+    $("status-line").textContent = `已导入 ${r.imported} 个音源`;
+  } catch (e) {
+    $("status-line").textContent = `导入失败：${e.message}`;
+  }
 }
 
 function openDrawer() { $("source-drawer").classList.remove("hidden"); $("drawer-mask").classList.remove("hidden"); }
@@ -494,6 +517,11 @@ $("btn-sources").addEventListener("click", openDrawer);
 $("btn-drawer-close").addEventListener("click", closeDrawer);
 $("drawer-mask").addEventListener("click", closeDrawer);
 $("btn-save-sources").addEventListener("click", saveSources);
+$("btn-import-sources").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", (e) => {
+  importSourcesFile(e.target.files[0]);
+  e.target.value = "";
+});
 
 audio.addEventListener("play", () => { $("btn-play").textContent = "❚❚"; });
 audio.addEventListener("pause", () => { $("btn-play").textContent = "▶"; });

@@ -18,6 +18,7 @@
 - SSE 逐源推送，哪个源先返回就先出结果，无需等待全部完成。
 - 音频由服务端代理转发，支持 Range 拖动进度；直链与请求头只保留在服务端会话，不下发到浏览器。
 - 手机端在线试听、保存歌曲与歌词，浏览已下载到 NAS 的本地曲库。
+- 支持导入外部音源清单 JSON，与内置目录去重合并并持久保存。
 - 深色移动优先界面，适配 iPhone Safari。
 
 ## 界面预览
@@ -107,19 +108,22 @@ cp settings.example.json settings.json
 | `download_dir` | 歌曲与歌词保存目录，留空使用程序默认 `Downloads` |
 | `size_per_source` | 每个音源返回的条数 |
 | `sources` | 启用的音源类名列表；留空使用程序内置默认音源 |
+| `custom_sources` | 从外部清单导入的自定义音源，随配置持久保存 |
 | `volume` | 桌面版默认音量 |
 | `loop_mode` | 循环模式：`list` 列表循环 / `single` 单曲循环 |
 
 ## 音源清单
 
-`音源清单.json` 整理了全部内置音源，字段含义：
+`音源清单.json` 内置音源只收录公开平台与开放 / CC 协议资源，字段含义：
 
 - `musicdl`：音源类名，可直接用于 `MusicClient(music_sources=[...])` 或命令行参数
 - `name` / `site`：中文名与官方站点
-- `category`：国内主流 / 聚合站 / 海外流媒体 / 免版权开放资源 / 有声读物
-- `note`：使用限制，如会员 cookies、夸克网盘解析、ffmpeg 依赖、站点可达性等
+- `category`：国内主流 / 开放/免版权
+- `note`：使用限制与来源说明
 
-部分付费 / 无损音源取决于各解析接口的实际返回，需要登录 cookies 或额外工具的源在清单 `note` 中注明。
+除内置清单外，可在桌面版「设置」或 Web 端音源抽屉里导入外部音源 JSON（格式与内置清单一致，兼容 `{"sources": [...]}` 或直接 `[...]`）。导入条目按类名去重合并，内置条目不被覆盖，自定义条目保存在 `settings.json` 的 `custom_sources` 中，下次启动自动加载。
+
+部分音源能否返回高品质取决于各解析接口的实际返回；需要登录 cookies、网盘解析或额外解密工具的源未纳入内置清单。
 
 ## 接口一览（Web 版）
 
@@ -127,6 +131,7 @@ cp settings.example.json settings.json
 |---|---|---|
 | GET | `/api/config` | 读取音源清单、勾选状态、每源条数 |
 | POST | `/api/config` | 保存音源勾选与条数 |
+| POST | `/api/sources/import` | 导入外部音源清单 JSON，去重合并并持久化 |
 | GET | `/api/search/stream?keyword=&size=` | SSE 逐源推送歌曲结果 |
 | GET | `/api/lyrics?keyword=&size=` | 歌词搜索，仅返回带歌词条目 |
 | GET | `/api/lyric/fetch?keyword=` | 顺序直取歌词 |

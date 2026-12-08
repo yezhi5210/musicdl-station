@@ -26,26 +26,25 @@ python main.py
 
 ## 音源清单
 
-全部内置音源整理在 `音源清单.json`，字段说明：
+内置音源整理在 `音源清单.json`，只收录公开平台与开放 / CC 协议资源，字段说明：
 
 - `musicdl`：音源类名，可直接用于 `MusicClient(music_sources=[...])` 或命令行 `musicdl -m` 参数
 - `name / site`：中文名与官方站点
-- `category`：国内主流 / 聚合站 / 海外流媒体 / 免版权开放资源 / 有声读物
-- `note`：使用限制（如夸克 cookies、FFmpeg、会员 cookies 等）
+- `category`：国内主流 / 开放/免版权
+- `note`：使用限制与来源说明
 
-程序界面的音源选择就来自这份文件；单独跑脚本也直接读它：
+设置页提供「导入音源清单…」，可选择外部 JSON（格式与内置清单一致，兼容 `{"sources": [...]}` 或直接 `[...]`）。导入条目按类名去重合并，内置条目不被覆盖；自定义条目保存在 `settings.json` 的 `custom_sources`，下次启动自动加载。程序界面的音源选择就来自内置清单与导入条目的合并结果；单独跑脚本也直接读它：
 
 ```python
 from musicdl_gui import core
 
-songs = core.search("晴天", ["NeteaseMusicClient", "KuwoMusicClient"], 6)
+songs = core.search("Clair de Lune", ["NeteaseMusicClient", "JamendoMusicClient"], 6)
 core.download(songs[0], "./Downloads")
 ```
 
 ## 注意事项
 
-1. 默认勾选一批实测可用的音源；其余音源默认取消，可在音源选择里手动启用。
-2. QQ / 网易云等付费歌曲能否拿到无损取决于各源背后的解析接口，失败会显示「失败」状态，换其他源勾选重搜即可。
-3. 部分源的 FLAC 走夸克网盘，需要在 musicdl 层配 `quark_parser_config` cookies 才能取高清，程序暂未接入此项。
-4. Apple Music、MOOV、街声等需要 FFmpeg（部分还要 mp4decrypt），海外源需要网络可达对应站点。
-5. 配置保存在 `settings.json`，删除即恢复默认。
+1. 默认勾选一批稳定可用的音源；其余内置音源默认取消，可在音源选择里手动启用。
+2. 付费 / 无损歌曲能否拿到高品质取决于各源背后的解析接口，失败会显示「失败」状态，换其他源勾选重搜即可。
+3. 海外与开放资源类音源需要网络可达对应站点；个别音频流的探测与转封装依赖 ffmpeg。
+4. 配置保存在 `settings.json`，删除即恢复默认；导入的自定义音源记录在 `custom_sources` 字段。

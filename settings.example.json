@@ -1,6 +1,8 @@
 {
   "download_dir": "Downloads",
   "size_per_source": 6,
+  "sources": [],
+  "custom_sources": [],
   "volume": 80,
   "loop_mode": "list"
 }

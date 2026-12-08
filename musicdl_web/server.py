@@ -89,6 +89,23 @@ def save_config(payload: dict):
     return {"ok": True, "sources": settings["sources"]}
 
 
+@app.post("/api/sources/import")
+def import_sources(payload: dict):
+    """导入外部音源清单 JSON，与内置清单去重合并并持久化。"""
+    items, skipped = core.import_sources_from_data(payload)
+    if not items:
+        raise HTTPException(400, "清单里没有可识别的音源条目")
+    merged = core.add_custom_sources(items)
+    settings = core.load_settings()
+    checked = set(settings["sources"])
+    return {
+        "ok": True,
+        "imported": len(items),
+        "skipped": len(skipped),
+        "sources": [{**item, "checked": item["musicdl"] in checked} for item in merged],
+    }
+
+
 # ---------------------------------------------------------------- 搜索
 @app.get("/api/search/stream")
 def search_stream(request: Request, keyword: str = Query(..., min_length=1),
