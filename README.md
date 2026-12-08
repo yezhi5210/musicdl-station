@@ -20,6 +20,20 @@
 - 手机端在线试听、保存歌曲与歌词，浏览已下载到 NAS 的本地曲库。
 - 深色移动优先界面，适配 iPhone Safari。
 
+## 界面预览
+
+### 桌面版
+
+![桌面版界面](docs/images/desktop.png)
+
+### 手机 Web 端
+
+![手机 Web 端](docs/images/web-mobile.png)
+
+### NAS 部署后的下载目录
+
+![NAS 下载目录](docs/images/nas-downloads.png)
+
 ## 目录结构
 
 ```
