@@ -1,0 +1,13 @@
+services:
+  musicdl-web:
+    build: .
+    container_name: musicdl-web
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./Downloads:/app/Downloads
+      - ./logs:/app/logs
+      - ./settings.json:/app/settings.json
+    environment:
+      - TZ=Asia/Shanghai

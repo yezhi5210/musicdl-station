@@ -1,0 +1,13 @@
+venv/
+.venv/
+Downloads/
+logs/
+musicdl_outputs/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.git/
+*.md
+.env
+.env.*

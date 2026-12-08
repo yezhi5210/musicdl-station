@@ -1,0 +1,4 @@
+musicdl==2.14.2
+fastapi>=0.110
+uvicorn[standard]>=0.29
+requests>=2.32

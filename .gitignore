@@ -1,0 +1,39 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# 虚拟环境
+venv/
+.venv/
+env/
+ENV/
+
+# ---- 运行产物（不入库）----
+Downloads/
+logs/
+musicdl_outputs/
+*.part
+*.pkl
+
+# ---- 本地配置 ----
+# settings.json 由程序首次运行时生成；模板见 settings.example.json
+/settings.json
+
+# 本机音源实测结论，属环境相关测试产物
+音源测试报告.json
+
+# 环境变量
+.env
+.env.*
+
+# ---- 编辑器 / 系统 ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
