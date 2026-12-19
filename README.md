@@ -54,7 +54,8 @@
 │   └── static/              # index.html / app.js / style.css
 └── docs/
     ├── desktop-usage.md      # 桌面版使用说明
-    └── nas-deploy.md         # NAS / Docker 部署说明
+    ├── nas-deploy.md         # NAS / Docker 命令行部署说明
+    └── fnos-gui-deploy.md    # 飞牛 OS 图形界面部署（无 SSH）
 ```
 
 ## 环境要求
@@ -93,7 +94,10 @@ uvicorn musicdl_web.server:app --host 0.0.0.0 --port 8000
 docker compose up -d --build
 ```
 
-默认映射 `8000:8000`，挂载 `Downloads`、`logs` 与 `settings.json`。局域网内手机浏览器访问 `http://NAS_IP:8000`。详细步骤见 [docs/nas-deploy.md](docs/nas-deploy.md)。
+默认映射 `8000:8000`，挂载 `Downloads`、`logs` 与 `settings.json`。局域网内手机浏览器访问 `http://NAS_IP:8000`。
+
+- 有 SSH / 命令行：见 [docs/nas-deploy.md](docs/nas-deploy.md)。
+- 只有飞牛 Docker 图形界面、无 SSH：见 [docs/fnos-gui-deploy.md](docs/fnos-gui-deploy.md)。
 
 ## 配置
 
